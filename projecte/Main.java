@@ -521,21 +521,141 @@ String RST = "\u001B[0m";   // RESET
         }
 
         // Mètodes provisionals que completarà la Tasca 6
+
         void modificarProducte(int idx) {
-            avis("Pendent de la Tasca 6.");
+            titol("MODIFICACIÓ DE L'ARTICLE #" + producteIds[idx]);
+            nota("Prem INTRO sense escriure res per a mantindre el valor actual");
+
+            pregunta("Nou nom [" + producteNoms[idx] + "]");
+            String nom = scanner.nextLine().trim();
+            if (nom.length() >= 2) producteNoms[idx] = nom;
+            else if (!nom.isEmpty()) error("El nom ha de contindre almenys 2 caràcters. Es manté l'anterior.");
+
+            pregunta("Nova categoria [" + producteCategories[idx] + "]");
+            String categoria = scanner.nextLine().trim();
+            if (!categoria.isEmpty()) producteCategories[idx] = categoria;
+
+            try {
+                pregunta("Nou preu en € [" + "%.2f".formatted(productePreus[idx]) + "]");
+                String textPreu = scanner.nextLine().trim();
+                if (!textPreu.isEmpty()) {
+                    double preu = Double.parseDouble(textPreu);
+                    if (preu > 0) productePreus[idx] = preu;
+                    else error("El preu ha de ser superior a zero. Es manté l'anterior.");
+                }
+
+                pregunta("Nou estoc en unitats [" + producteEstoc[idx] + "]");
+                String textEstoc = scanner.nextLine().trim();
+                if (!textEstoc.isEmpty()) {
+                    int estoc = Integer.parseInt(textEstoc);
+                    if (estoc >= 0) producteEstoc[idx] = estoc;
+                    else error("L'estoc no pot ser negatiu. Es manté l'anterior.");
+                }
+            } catch (Exception e) {
+                error("Format numèric invàlid. Es manté el valor anterior.");
+            }
+
+            ok("Dades de l'article #" + producteIds[idx] + " actualitzades correctament.");
         }
 
         void reposarEstoc(int idx) {
-            avis("Pendent de la Tasca 6.");
+            pregunta("Unitats a afegir a '" + producteNoms[idx] + "' (estoc actual: " + producteEstoc[idx] + ")");
+            try {
+                int quantitat = Integer.parseInt(scanner.nextLine().trim());
+
+                if (quantitat > 0) {
+                    producteEstoc[idx] += quantitat;
+                    ok("Estoc actualitzat. L'article '" + producteNoms[idx] + "' disposa ara de " + producteEstoc[idx] + " unitats.");
+                } else {
+                    error("La quantitat ha de ser superior a zero.");
+                }
+            } catch (Exception e) {
+                error("Format numèric invàlid.");
+            }
         }
 
         void eliminarProducte(int idx) {
-            avis("Pendent de la Tasca 6.");
+            int vendesProducte = 0;
+            for (int i = 0; i < vendaCount; i++) {
+                if (vendaProducteIds[i] == producteIds[idx]) vendesProducte++;
+            }
+
+            if (vendesProducte > 0) {
+                avis("Aquest article té " + vendesProducte + " comandes registrades a l'historial.");
+            }
+
+            pregunta("Confirmes que vols eliminar del catàleg '" + producteNoms[idx] + "'? [s/N]");
+            String confirmacio = scanner.nextLine().trim().toUpperCase();
+
+            if (!confirmacio.startsWith("S")) {
+                avis("Operació cancel·lada. No s'han fet canvis.");
+                return;
+            }
+
+            ok("Producte #" + producteIds[idx] + " ('" + producteNoms[idx] + "') eliminat correctament del catàleg.");
+
+            for (int i = idx; i < producteCount - 1; i++) {
+                producteIds[i] = producteIds[i + 1];
+                producteNoms[i] = producteNoms[i + 1];
+                producteCategories[i] = producteCategories[i + 1];
+                productePreus[i] = productePreus[i + 1];
+                producteEstoc[i] = producteEstoc[i + 1];
+            }
+
+            producteCount--;
         }
 
         void donarAltaProducte(String nom) {
-            avis("Pendent de la Tasca 6.");
+            if (producteCount >= maxProductes) {
+                error("S'ha assolit la capacitat màxima d'articles (" + maxProductes + ").");
+                return;
+            }
+
+            titol("REGISTRE DE NOU PRODUCTE");
+            pregunta("Nom complet del producte [" + nom + "]");
+            String nouNom = scanner.nextLine().trim();
+            if (!nouNom.isEmpty()) nom = nouNom;
+
+            if (nom.length() < 2) {
+                error("El nom ha de contindre almenys 2 caràcters.");
+                return;
+            }
+
+            pregunta("Categoria comercial (ex: Ordinadors, Audio, Accessoris)");
+            String categoria = scanner.nextLine().trim();
+            if (categoria.isEmpty()) categoria = "General";
+
+            try {
+                pregunta("Preu unitari en € (ex: 29.99)");
+                double preu = Double.parseDouble(scanner.nextLine().trim());
+
+                if (preu <= 0) {
+                    error("El preu ha de ser superior a zero.");
+                    return;
+                }
+
+                pregunta("Estoc inicial en unitats (ex: 10)");
+                int estoc = Integer.parseInt(scanner.nextLine().trim());
+
+                if (estoc < 0) {
+                    error("L'estoc no pot ser negatiu.");
+                    return;
+                }
+
+                int nouId = 0;
+                for (int i = 0; i < producteCount; i++) {
+                    nouId = Math.max(nouId, producteIds[i]);
+                }
+
+                afegirProducte(nouId + 1, nom, categoria, preu, estoc);
+
+                ok("Producte registrat correctament al catàleg amb l'identificador #" + (nouId + 1));
+
+            } catch (Exception e) {
+                error("Format numèric invàlid.");
+            }
         }
+
 // ----------------------------------------------------------------------------
 // 3. MÒDUL DE VENDES (A implementar en l'Etapa 3 - Tasques 9 a 12)
 // ----------------------------------------------------------------------------
